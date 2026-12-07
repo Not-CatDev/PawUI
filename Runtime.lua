@@ -56,7 +56,7 @@ function Runtime:DrawButton(screenName, options)
     local text = options.Text or "Button"
     local padding = options.Padding or 1
 
-    text = "[" .. text .. "]"
+    text = "[ " .. text .. " ]"
 
     local size = { #text + padding * 2, 1 }
 

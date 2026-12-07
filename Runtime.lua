@@ -52,6 +52,38 @@ function Runtime:DrawText(screenName, options)
     Drawing.Text.Draw(screen.Terminal, options)
 end
 
+function Runtime:DrawButton(screenName, options)
+    local text = options.Text or "Button"
+    local padding = options.Padding or 1
+
+    text = "[" .. text .. "]"
+
+    local size = { #text + padding * 2, 1 }
+
+    local screen = Screen.Get(self._screens, screenName)
+    local terminal = screen.Terminal
+
+    Drawing.Shape.Fill(terminal, {
+        Pos = options.Pos,
+        Size = size,
+        BackgroundColor = options.BackgroundColor or colors.gray
+    })
+
+    Drawing.Text.Draw(terminal, {
+        Pos = {
+            options.Pos[1] + padding,
+            options.Pos[2]
+        },
+        Text = text,
+        TextColor = options.TextColor or colors.white
+    })
+
+    return {
+        Pos = options.Pos,
+        Size = size
+    }
+end
+
 function Runtime:Fill(screenName, options)
     local screen = Screen.Get(self._screens, screenName)
     Drawing.Shape.Fill(screen.Terminal, options)
@@ -102,7 +134,7 @@ function Runtime:Start(onEvent)
         "onEvent must be a function or nil"
     )
 
-       self._running = true
+    self._running = true
 
     while self._running do
         local event, p1, p2, p3, p4 = os.pullEventRaw()

@@ -63,11 +63,15 @@ function Runtime:DrawButton(screenName, options)
     local screen = Screen.Get(self._screens, screenName)
     local terminal = screen.Terminal
 
+    local previousBackground = terminal.getBackgroundColor()
+
     Drawing.Shape.Fill(terminal, {
         Pos = options.Pos,
         Size = size,
         BackgroundColor = options.BackgroundColor or colors.gray
     })
+
+    terminal.setBackgroundColor(previousBackground)
 
     Drawing.Text.Draw(terminal, {
         Pos = {
@@ -77,6 +81,8 @@ function Runtime:DrawButton(screenName, options)
         Text = text,
         TextColor = options.TextColor or colors.white
     })
+
+    terminal.setBackgroundColor(previousBackground)
 
     return {
         Pos = options.Pos,

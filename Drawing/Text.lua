@@ -3,20 +3,13 @@ local Text = {}
 function Text.Draw(terminal, options)
     assert(type(options) == "table", "options must be a table")
     assert(type(options.Pos) == "table", "Pos must be a table")
-    assert(
-        type(options.Pos[1]) == "number" and
-        type(options.Pos[2]) == "number",
-        "Pos must contain numeric coordinates"
-    )
+    assert(type(options.Pos[1]) == "number" and type(options.Pos[2]) == "number", "Pos must contain numeric coordinates")
     assert(options.Text ~= nil, "Text is required")
 
-    if options.TextColor then
-        terminal.setTextColor(options.TextColor)
-    end
+    local previousBackground = terminal.getBackgroundColor()
 
-    if options.BackgroundColor then
-        terminal.setBackgroundColor(options.BackgroundColor)
-    end
+    terminal.setTextColor(options.TextColor or colors.white)
+    terminal.setBackgroundColor(options.BackgroundColor or terminal.getBackgroundColor())
 
     local y = options.Pos[2]
 
@@ -25,6 +18,8 @@ function Text.Draw(terminal, options)
         terminal.write(line)
         y = y + 1
     end
+
+    terminal.setBackgroundColor(previousBackground)
 end
 
 return Text

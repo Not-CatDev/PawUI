@@ -117,7 +117,11 @@ function Runtime:ScheduleLoop(fn, interval)
             return
         end
 
-        fn()
+        local success, err = pcall(fn)
+
+        if not success then
+            logDebug(err)
+        end
 
         if self._scheduledLoops[loopId] then
             timerId = self:Schedule(execute, interval)
@@ -143,6 +147,17 @@ function Runtime:CancelLoop(loopId)
     self:CancelSchedule(timerId)
 
     return true
+end
+
+function Runtime:SafeCall(fn)
+    parallel.waitForAny(
+        fn,
+        function()
+            while true do
+                os.queueEvent(os.pullEventRaw())
+            end
+        end
+    )
 end
 
 local function dispatchButton(self, screenName, x, y)

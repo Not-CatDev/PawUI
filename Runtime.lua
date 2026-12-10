@@ -12,7 +12,6 @@ function Runtime.new()
         _running = false,
         _scheduledFunctions = {},
         _scheduledLoops = {},
-
         ButtonPress = nil
     }, Runtime)
 
@@ -89,7 +88,11 @@ function Runtime:Schedule(fn, delay)
     assert(type(delay) == "number" and delay >= 0, "delay must be a non-negative number")
 
     local timerId = os.startTimer(delay)
-    self._scheduledFunctions[timerId] = fn
+
+    self._scheduledFunctions[timerId] = {
+        fn = fn,
+        dueAt = os.clock() + delay,
+    }
 
     return timerId
 end
@@ -120,7 +123,7 @@ function Runtime:ScheduleLoop(fn, interval)
         local success, err = pcall(fn)
 
         if not success then
-            logDebug(err)
+            printError(tostring(err))
         end
 
         if self._scheduledLoops[loopId] then
@@ -149,15 +152,34 @@ function Runtime:CancelLoop(loopId)
     return true
 end
 
-function Runtime:SafeCall(fn)
-    parallel.waitForAny(
-        fn,
-        function()
-            while true do
-                os.queueEvent(os.pullEventRaw())
+local function rearmTimers(self)
+    local pending = self._scheduledFunctions
+    self._scheduledFunctions = {}
+
+    local now = os.clock()
+
+    for oldId, entry in pairs(pending) do
+        os.cancelTimer(oldId)
+
+        local newId = os.startTimer(math.max(0, entry.dueAt - now))
+        self._scheduledFunctions[newId] = entry
+
+        for loopId, timerId in pairs(self._scheduledLoops) do
+            if timerId == oldId then
+                self._scheduledLoops[loopId] = newId
             end
         end
-    )
+    end
+end
+
+function Runtime:SafeCall(fn, ...)
+    assert(type(fn) == "function", "fn must be a function")
+
+    local results = table.pack(pcall(fn, ...))
+
+    rearmTimers(self)
+
+    return table.unpack(results, 1, results.n)
 end
 
 local function dispatchButton(self, screenName, x, y)
@@ -194,20 +216,18 @@ local function handleEvent(self, event, p1, p2, p3)
             Screen.GetSize(self._screens, screenName)
         end
     elseif event == "timer" then
-        local fn = self._scheduledFunctions[p1]
-        if fn then
+        local entry = self._scheduledFunctions[p1]
+
+        if entry then
             self._scheduledFunctions[p1] = nil
-            fn()
+            entry.fn()
         end
     end
 end
 
 function Runtime:Start(onEvent)
     assert(not self._running, "runtime is already running")
-    assert(
-        onEvent == nil or type(onEvent) == "function",
-        "onEvent must be a function or nil"
-    )
+    assert(onEvent == nil or type(onEvent) == "function", "onEvent must be a function or nil")
 
     self._running = true
 
